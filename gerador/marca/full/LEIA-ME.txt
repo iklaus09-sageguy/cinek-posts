@@ -1,0 +1,4 @@
+Originais da galeria 'CineK · Cinema Editorial' (prévias 520 px e 760 px embutidas no HTML).
+Geradas por ferramenta de imagem a pedido do dono do projeto; cenários, objetos e figuras de costas, sem logotipos.
+Para reaplicar no app: node ferramentas/importar-galeria.js
+Para trocar por versões em tamanho cheio, substitua os arquivos mantendo os nomes e rode o comando de novo.

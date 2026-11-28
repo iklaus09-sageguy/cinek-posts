@@ -169,6 +169,11 @@ def main():
             i["status"] = "publicado"
     candidatos = [i for i in fila if i["status"] in ("pendente", "erro")]
     candidatos.sort(key=lambda i: i["status"] == "erro")  # pendentes primeiro, erros antigos por ultimo
+    if "--contar" in sys.argv:  # usado pela rotina de producao (manter 10 videos na fila)
+        v = sum(1 for i in candidatos if i["tipo"] == "video")
+        c = sum(1 for i in candidatos if i["tipo"] == "carrossel")
+        print(f"PENDENTES video={v} carrossel={c}")
+        return
     if "--agenda" in sys.argv:
         # Combinado com o dono da conta (28/11/2026): 1 carrossel e 1 video por dia.
         # Carrossel a partir das 11h30, video a partir das 19h30 (horario de Brasilia).
