@@ -5,8 +5,10 @@ Uso:
   python3 publicar.py            # sincroniza a fila e publica o proximo item pendente
   python3 publicar.py --dry      # so mostra o que seria publicado
   python3 publicar.py --sync     # so sincroniza a fila (adiciona pastas novas)
+  python3 publicar.py --agenda   # modo da tarefa automatica: 1 carrossel (11h30) e 1 video (19h30) por dia
 
-Conteudo novo: crie uma pasta em videos/NN-slug/ (video.mp4 + legenda.txt)
+Conteudo novo: crie uma pasta em videos/NN-slug/ (video.mp4 + legenda.txt),
+carrosseis/NNN-slug/ (01.jpg, 02.jpg... + legenda.txt)
 ou posts/NNN-slug/ (post.jpg + legenda.txt) e faca push. Ela entra na fila
 automaticamente como "pendente", na ordem do nome da pasta.
 
@@ -56,12 +58,16 @@ def salvar(fila):
 def sincronizar(fila):
     conhecidos = {i["pasta"] for i in fila}
     novos = []
-    for tipo, base, arquivo in (("video", "videos", "video.mp4"), ("imagem", "posts", "post.jpg")):
+    for tipo, base, arquivo in (("video", "videos", "video.mp4"), ("imagem", "posts", "post.jpg"),
+                                ("carrossel", "carrosseis", "01.jpg")):
         for pasta in sorted((ROOT / base).glob("*/")):
             rel = f"{base}/{pasta.name}"
             if rel in conhecidos or not (pasta / arquivo).exists() or not (pasta / "legenda.txt").exists():
                 continue
-            novos.append({"pasta": rel, "tipo": tipo, "arquivo": f"{rel}/{arquivo}", "status": "pendente"})
+            item = {"pasta": rel, "tipo": tipo, "arquivo": f"{rel}/{arquivo}", "status": "pendente"}
+            if tipo == "carrossel":
+                item["arquivo"] = rel
+            novos.append(item)
     fila.extend(novos)
     return novos
 
@@ -83,11 +89,38 @@ def ja_publicados():
         data = graph("GET", f"{IG_USER}/media", dict(params, after=nxt))
 
 
+def ultimo_post():
+    data = graph("GET", f"{IG_USER}/media", {"fields": "timestamp", "limit": "1"}).get("data", [])
+    if not data:
+        return datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
+    return datetime.datetime.strptime(data[0]["timestamp"], "%Y-%m-%dT%H:%M:%S%z")
+
+
+def esperar(cid, pausa=5):
+    for _ in range(120):  # ate ~10 min de processamento
+        st = graph("GET", cid, {"fields": "status_code,status"})
+        if st.get("status_code") == "FINISHED":
+            return cid
+        if st.get("status_code") in ("ERROR", "EXPIRED"):
+            raise RuntimeError(f"processamento falhou: {st}")
+        time.sleep(pausa)
+    raise RuntimeError("processamento passou do limite")
+
+
 def legenda_de(item):
     return (ROOT / item["pasta"] / "legenda.txt").read_text().strip()
 
 
 def criar_container(item, legenda):
+    if item["tipo"] == "carrossel":
+        slides = sorted((ROOT / item["pasta"]).glob("*.jpg"))[:10]
+        filhos = []
+        for sl in slides:
+            u = RAW + urllib.parse.quote(f"{item['pasta']}/{sl.name}")
+            c = graph("POST", f"{IG_USER}/media", {"image_url": u, "is_carousel_item": "true"})
+            filhos.append(esperar(c["id"]))
+        c = graph("POST", f"{IG_USER}/media", {"media_type": "CAROUSEL", "children": ",".join(filhos), "caption": legenda})
+        return esperar(c["id"])
     url = RAW + urllib.parse.quote(item["arquivo"])
     if item["tipo"] == "video":
         c = graph("POST", f"{IG_USER}/media", {"media_type": "REELS", "video_url": url, "caption": legenda, "share_to_feed": "true"})
@@ -136,6 +169,32 @@ def main():
             i["status"] = "publicado"
     candidatos = [i for i in fila if i["status"] in ("pendente", "erro")]
     candidatos.sort(key=lambda i: i["status"] == "erro")  # pendentes primeiro, erros antigos por ultimo
+    if "--agenda" in sys.argv:
+        # Combinado com o dono da conta (28/11/2026): 1 carrossel e 1 video por dia.
+        # Carrossel a partir das 11h30, video a partir das 19h30 (horario de Brasilia).
+        # A tarefa roda varias vezes por dia; cada execucao so publica se a janela
+        # atual ainda nao teve post. Assim, se uma execucao falhar, a seguinte recupera.
+        # Nao troca de tipo: se faltar video, a janela da noite fica sem post.
+        BR = datetime.timezone(datetime.timedelta(hours=-3))
+        agora_br = datetime.datetime.now(BR)
+        m = agora_br.hour * 60 + agora_br.minute
+        if m >= 19 * 60 + 30:
+            inicio, tipo = agora_br.replace(hour=19, minute=30, second=0, microsecond=0), "video"
+        elif m >= 11 * 60 + 30:
+            inicio, tipo = agora_br.replace(hour=11, minute=30, second=0, microsecond=0), "carrossel"
+        else:
+            print("NADA A FAZER: fora do horario de postagem")
+            return
+        if ultimo_post() >= inicio:
+            print("NADA A FAZER: o horario de", inicio.strftime("%Hh%M"), "ja tem post")
+            salvar(fila)
+            return
+        candidatos = [i for i in candidatos if i["tipo"] == tipo]
+        print("horario", inicio.strftime("%Hh%M"), "sem post: publicando", tipo)
+        if not candidatos:
+            print(f"FILA VAZIA: sem {tipo} pendente para este horario")
+            salvar(fila)
+            return
     print("restantes na fila:", len(candidatos))
     if not candidatos:
         print("FILA VAZIA: nada para publicar")
