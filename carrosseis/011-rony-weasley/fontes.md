@@ -1,0 +1,8 @@
+# Fontes - Rony Weasley
+
+- Categoria: Quem falta nesse grupo?
+- Obra de referência: Harry Potter e a Pedra Filosofal (2001)
+
+Pistas e respostas baseadas na trama, nos personagens e na versão da obra indicada.
+
+As artes são ilustrações editoriais, não fotogramas nem cartazes oficiais.
