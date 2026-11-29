@@ -23,7 +23,7 @@ O perfil @100porcentocinema posta curiosidades e easter eggs de filmes famosos p
 - Nunca use frames ou cartazes de filmes. Desenhos próprios levam `illoTag` ("ILUSTRAÇÃO").
 - Gancho: `kicker` "SAGA · BASTIDORES/EASTER EGG", cartão com a capa da saga e `heading` com a pergunta. Use `hideCaptions: true` na cena 1.
 - Voz: padrão do engine (Microsoft "Antonio", taxa +31%). Se ela não responder, o engine usa sozinho a voz reserva (Piper).
-- Modelos aprovados pelo dono para copiar: `video01_sabre_luke_v2.mjs`, `video02_a113_pixar_v2.mjs`, `video03_matrix_codigo.mjs`, `video04_jurassic_raptors.mjs`, `video05_piratas_jack_sparrow.mjs`, `video06_avatar_navi.mjs` e os mais novos.
+- Modelos aprovados pelo dono para copiar: `video01_sabre_luke_v2.mjs`, `video02_a113_pixar_v2.mjs`, `video03_matrix_codigo.mjs`, `video04_jurassic_raptors.mjs`, `video05_piratas_jack_sparrow.mjs`, `video06_avatar_navi.mjs` e de `video07` a `video13` (estes usam `pecas.mjs`, as peças prontas do padrão).
 
 ## Como produzir (dentro de `gerador/`)
 1. `bash setup.sh`, só na primeira vez de cada sessão.
