@@ -6,7 +6,7 @@ npm install --silent --no-audit --no-fund
 [ -x node_modules/ffmpeg-static/ffmpeg ] || node node_modules/ffmpeg-static/install.js || true
 command -v ffmpeg >/dev/null || [ -x node_modules/ffmpeg-static/ffmpeg ] || { echo "ffmpeg ausente"; exit 1; }
 # voz reserva (Piper), usada só se a voz da Microsoft não responder
-pip install -q piper-tts 2>/dev/null || pip install -q --break-system-packages piper-tts || true
+python3 -m pip install -q piper-tts 2>/dev/null || python3 -m pip install -q --break-system-packages piper-tts || true
 mkdir -p voices
 for f in pt_BR-faber-medium.onnx pt_BR-faber-medium.onnx.json; do
   [ -f voices/$f ] || curl -sSL -o voices/$f "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/$f" || true
