@@ -23,13 +23,13 @@ O perfil @100porcentocinema posta curiosidades e easter eggs de filmes famosos p
 - Nunca use frames ou cartazes de filmes. Desenhos próprios levam `illoTag` ("ILUSTRAÇÃO").
 - Gancho: `kicker` "SAGA · BASTIDORES/EASTER EGG", cartão com a capa da saga e `heading` com a pergunta. Use `hideCaptions: true` na cena 1.
 - Voz: padrão do engine (Microsoft "Antonio", taxa +31%). Se ela não responder, o engine usa sozinho a voz reserva (Piper).
-- Modelos para copiar: `video01_sabre_luke_v2.mjs`, `video02_a113_pixar_v2.mjs`, `video03_matrix_codigo.mjs` e os mais novos.
+- Modelos aprovados pelo dono para copiar: `video01_sabre_luke_v2.mjs`, `video02_a113_pixar_v2.mjs`, `video03_matrix_codigo.mjs`, `video04_jurassic_raptors.mjs`, `video05_piratas_jack_sparrow.mjs`, `video06_avatar_navi.mjs` e os mais novos.
 
 ## Como produzir (dentro de `gerador/`)
 1. `bash setup.sh`, só na primeira vez de cada sessão.
 2. Escolha uma pauta `verificar` em `PAUTAS.md`, de saga diferente da do vídeo anterior, e confirme as fontes (WebSearch + leitura das páginas).
 3. Crie `videoNN_<tema>.mjs`, numerando depois do maior número existente. Use `merge` para palavras que a voz fala diferente da legenda e inclua sempre `CTA_MERGE`.
-4. `node --max-old-space-size=1500 render.mjs videoNN_<tema>.mjs`. O resultado sai em `out/`: o .mp4, a `_capa.png` e os quadros de conferência em `out/_trabalho/<id>/conferencia/`.
+4. `node --max-old-space-size=1500 render.mjs videoNN_<tema>.mjs`. Para refazer só a capa: `node capa.mjs videoNN_<tema>.mjs`. O resultado sai em `out/`: o .mp4, a `_capa.png` e os quadros de conferência em `out/_trabalho/<id>/conferencia/`.
 5. Abra os quadros de conferência e confira texto cortado, sobreposto ou ilegível (o tracejado vermelho marca a área segura). Se houver problema, corrija e renderize de novo.
 6. Coloque o vídeo na fila:
    - crie `videos/NN-slug/` (próximo número depois da maior pasta);

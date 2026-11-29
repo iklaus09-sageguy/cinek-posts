@@ -499,3 +499,16 @@ function run(args) {
   if (r.status !== 0) { console.error(r.stderr.slice(-4000)); throw new Error("ffmpeg falhou"); }
 }
 
+
+// Refaz só a capa de um vídeo (sem renderizar o vídeo de novo)
+export async function buildCover(spec, outDir) {
+  LOGO = LOGO || await loadAsset("cinek-simbolo-k.png");
+  WORD = WORD || await loadAsset("cinek-letreiro-fundo-escuro.png");
+  if (spec.prepare) await spec.prepare();
+  const cv = createCanvas(W, H); const cc = cv.getContext("2d");
+  spec.cover(cc); signature(cc);
+  fs.mkdirSync(outDir, { recursive: true });
+  const f = path.join(outDir, spec.file.replace(".mp4", "_capa.png"));
+  fs.writeFileSync(f, cv.toBuffer("image/png"));
+  console.log("Capa: " + f);
+}
