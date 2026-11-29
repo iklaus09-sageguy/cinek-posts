@@ -25,15 +25,24 @@ O perfil @100porcentocinema posta curiosidades e easter eggs de filmes famosos p
 - Voz: padrão do engine (Microsoft "Antonio", taxa +31%). Se ela não responder, o engine usa sozinho a voz reserva (Piper).
 - Modelos aprovados pelo dono para copiar: `video01_sabre_luke_v2.mjs`, `video02_a113_pixar_v2.mjs`, `video03_matrix_codigo.mjs`, `video04_jurassic_raptors.mjs`, `video05_piratas_jack_sparrow.mjs`, `video06_avatar_navi.mjs` e de `video07` a `video13` (estes usam `pecas.mjs`, as peças prontas do padrão).
 
-## Como produzir (dentro de `gerador/`)
+## Divisão do trabalho (desde 29/11/2026)
+- **Nuvem:** pesquisa, roteiro, cenas e conferência visual. A rede da nuvem bloqueia a voz, então ela faz só uma **prévia sem voz** e deixa um **pedido de gravação** em `gerador/pendentes/`.
+- **PC do dono:** o Agendador do Windows roda `gerador/gravar-pendentes.cmd` de hora em hora (aos :37). Ele grava cada pedido com a voz aprovada, cria `videos/NN-slug/` (video.mp4 + legenda.txt), move o pedido para `pendentes/feitos/` e faz o push. Não usa o Claude.
+- **Vídeos na fila** = pastas em `videos/` ainda não publicadas + pedidos em `pendentes/*.json`. A meta (10) considera os dois.
+
+## Como produzir na nuvem (dentro de `gerador/`)
 1. `bash setup.sh`, só na primeira vez de cada sessão.
 2. Escolha uma pauta `verificar` em `PAUTAS.md`, de saga diferente da do vídeo anterior, e confirme as fontes (WebSearch + leitura das páginas).
-3. Crie `videoNN_<tema>.mjs`, numerando depois do maior número existente. Use `merge` para palavras que a voz fala diferente da legenda e inclua sempre `CTA_MERGE`.
-4. `node --max-old-space-size=1500 render.mjs videoNN_<tema>.mjs`. Para refazer só a capa: `node capa.mjs videoNN_<tema>.mjs`. O resultado sai em `out/`: o .mp4, a `_capa.png` e os quadros de conferência em `out/_trabalho/<id>/conferencia/`.
-5. Abra os quadros de conferência e confira texto cortado, sobreposto ou ilegível (o tracejado vermelho marca a área segura). Se houver problema, corrija e renderize de novo.
-6. Coloque o vídeo na fila:
-   - crie `videos/NN-slug/` (próximo número depois da maior pasta);
-   - coloque `video.mp4` e `legenda.txt` (texto do post com contexto e fonte, uma linha em branco e até 5 hashtags);
-   - o começo da legenda não pode repetir o de outro post.
+3. Crie `videoNN_<tema>.mjs`:
+   - NN é o próximo número depois do maior entre `videos/`, `pendentes/` e os `video*.mjs`;
+   - use as peças de `pecas.mjs`, com as artes num `const A = {}` preenchido por `Object.assign` no `prepare`;
+   - use `merge` para palavras que a voz fala diferente da legenda e inclua sempre `CTA_MERGE`.
+4. Prévia sem voz: `CINEK_PREVIA=1 node --max-old-space-size=1500 render.mjs videoNN_<tema>.mjs`. Ela leva segundos e gera só a capa (`out/`) e os quadros de conferência (`out/_trabalho/<id>/conferencia/`). Para refazer só a capa: `node capa.mjs videoNN_<tema>.mjs`.
+5. Abra os quadros de conferência e confira texto cortado, sobreposto ou ilegível (o tracejado vermelho marca a área segura). Se houver problema, corrija e rode a prévia de novo.
+6. Crie o pedido `gerador/pendentes/NN-slug.json`: `{ "roteiro": "videoNN_<tema>.mjs", "pasta": "NN-slug", "legenda": "texto do post com contexto e fonte\n\naté 5 hashtags" }`. O começo da legenda não pode repetir o de outro post.
 7. Em `PAUTAS.md`, marque `feito (AAAA-MM-DD, videos/NN-slug)`. Em `gerador/LEGENDAS/NN-slug.md`, registre narração, fontes com links e ressalvas.
-8. Commit e push **depois de cada vídeo**, para nada se perder se a sessão cair. Não mexa em `fila.json`, `publicar.py` nem `carrosseis/`.
+8. Commit e push **depois de cada roteiro** (`git add gerador`). Não mexa em `videos/`, `fila.json`, `publicar.py` nem `carrosseis/`.
+
+## Gravar no PC (quando for preciso fazer na mão)
+- `node render.mjs videoNN_<tema>.mjs` grava o vídeo completo com voz.
+- `node gravar-pendentes.mjs` grava todos os pedidos pendentes e envia para a fila.

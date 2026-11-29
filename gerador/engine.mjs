@@ -288,7 +288,19 @@ function ttsPiper(textStr, rate, dir) {
   if (py.status !== 0) throw new Error("piper falhou: " + (py.stderr || "").slice(-500));
   // corta silêncio do começo e do fim e grava como mp3 (nome que o motor espera)
   run(["-y", "-i", wav, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse", "-ar", "24000", "-ac", "1", path.join(dir, "audio.mp3")]);
-  const dur = durationOf(path.join(dir, "audio.mp3"));
+  metaProporcional(textStr, durationOf(path.join(dir, "audio.mp3")), dir);
+}
+
+// Prévia sem voz (CINEK_PREVIA=1): silêncio com a duração estimada da fala.
+// Serve para a nuvem conferir as cenas quando a rede bloqueia a voz.
+function ttsMudo(textStr, dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  const dur = Math.max(1, textStr.length * 0.062);
+  run(["-y", "-f", "lavfi", "-t", dur.toFixed(2), "-i", "anullsrc=r=24000:cl=mono", "-c:a", "libmp3lame", "-b:a", "48k", path.join(dir, "audio.mp3")]);
+  metaProporcional(textStr, dur, dir);
+}
+
+function metaProporcional(textStr, dur, dir) {
   const words = textStr.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean);
   const weight = (w) => w.length + 2;
   const total = words.reduce((a, w) => a + weight(w), 0);
@@ -352,16 +364,18 @@ export async function build(spec, outDir) {
   WORD = WORD || await loadAsset("cinek-letreiro-fundo-escuro.png");
   if (spec.prepare) await spec.prepare();
 
+  const PREVIA = process.env.CINEK_PREVIA === "1";
+  if (PREVIA) console.log("  PRÉVIA SEM VOZ: só capa e quadros de conferência (o vídeo final é gravado no PC)");
   // 1) narração por trecho
   let t0 = 0.12; const segs = [];
   for (let i = 0; i < spec.segments.length; i++) {
     const s = spec.segments[i];
     const dir = path.join(work, "seg" + i);
     const cacheKey = path.join(dir, "key.txt");
-    const key = voice + rate + (s.say || s.text);
+    const key = (PREVIA ? "previa|" : "") + voice + rate + (s.say || s.text);
     if (!(fs.existsSync(cacheKey) && fs.readFileSync(cacheKey, "utf8") === key)) {
       fs.rmSync(dir, { recursive: true, force: true });
-      await tts(s.say || s.text, voice, rate, dir);
+      if (PREVIA) ttsMudo(s.say || s.text, dir); else await tts(s.say || s.text, voice, rate, dir);
       fs.writeFileSync(cacheKey, key);
     }
     const audio = path.join(dir, "audio.mp3");
@@ -381,6 +395,10 @@ export async function build(spec, outDir) {
   // cada cena vai do início do seu trecho até o início do próximo
   segs.forEach((s, i) => { s.sceneStart = i === 0 ? 0 : s.start - 0.12; s.sceneEnd = i < segs.length - 1 ? segs[i + 1].start - 0.12 : total; });
 
+  const canvas = createCanvas(W, H); const ctx = canvas.getContext("2d");
+  const allChunks = segs.flatMap((s) => s.chunks.map((c, j) => ({ c, seg: s, next: s.chunks[j + 1] })));
+  const outFile = path.join(outDir, spec.file);
+  if (!PREVIA) {
   // 2) áudio: voz + trilha suave + efeitos
   const voiceMix = path.join(work, "mix.wav");
   const inputs = []; const filt = []; const labels = [];
@@ -407,12 +425,9 @@ export async function build(spec, outDir) {
   run(["-y", ...inputs, "-filter_complex", filt.join(";"), "-map", "[out]", "-ar", "48000", "-ac", "2", voiceMix]);
 
   // 3) vídeo: quadros salvos em disco (JPEG) e depois juntados; resiste a falta de memória
-  const outFile = path.join(outDir, spec.file);
   const frameDir = path.join(work, "quadros");
   fs.rmSync(frameDir, { recursive: true, force: true }); fs.mkdirSync(frameDir, { recursive: true });
-  const canvas = createCanvas(W, H); const ctx = canvas.getContext("2d");
   const frames = Math.ceil(total * FPS);
-  const allChunks = segs.flatMap((s) => s.chunks.map((c, j) => ({ c, seg: s, next: s.chunks[j + 1] })));
   for (let f = 0; f < frames; f++) {
     drawFrame(ctx, f / FPS, segs, allChunks, spec, total);
     const file = path.join(frameDir, String(f).padStart(5, "0") + ".jpg");
@@ -433,6 +448,7 @@ export async function build(spec, outDir) {
     await new Promise((r2) => setTimeout(r2, 5000));
   }
   fs.rmSync(frameDir, { recursive: true, force: true });
+  } // fim do "if (!PREVIA)"
 
   // 4) capa e quadros de conferência
   if (spec.cover) {
@@ -449,7 +465,8 @@ export async function build(spec, outDir) {
   // relatório de tempos
   const rep = segs.map((s, i) => `${fmt(s.start)}–${fmt(s.end)}  ${s.text}`).join("\n");
   fs.writeFileSync(path.join(work, "tempos.txt"), rep + `\nTOTAL ${fmt(total)}\n`);
-  console.log(`\nPronto: ${outFile}  (${total.toFixed(1)} s)`);
+  if (PREVIA) console.log(`\nPrévia pronta (sem vídeo): ${path.join(work, "conferencia")}  (≈ ${total.toFixed(1)} s)`);
+  else console.log(`\nPronto: ${outFile}  (${total.toFixed(1)} s)`);
   return { total, segs };
 }
 
