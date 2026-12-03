@@ -263,6 +263,8 @@ export function chip(ctx, str, x, y, { color = C.blue, size = 30, alpha = 1 } = 
 // ---------- narração ----------
 async function tts(textStr, voice, rate, dir) {
   fs.mkdirSync(dir, { recursive: true });
+  // Voz da eletriK (Piper "faber"), aprovada pelo dono em 03/12/2026 para a produção na nuvem.
+  if (process.env.CINEK_VOZ === "piper") return ttsPiper(textStr, process.env.CINEK_VOZ_RATE || "+20%", dir);
   for (let i = 0; i < 4; i++) {
     try {
       const t = new MsEdgeTTS();
@@ -283,11 +285,13 @@ function ttsPiper(textStr, rate, dir) {
   const model = path.join(HERE, "voices", "pt_BR-faber-medium.onnx");
   if (!fs.existsSync(model)) throw new Error("voz reserva não instalada: rode bash setup.sh");
   const pct = parseFloat(String(rate).replace("%", "")) || 0;
-  const wav = path.join(dir, "piper.wav");
-  const py = spawnSync("python3", ["-m", "piper", "-m", model, "--output_file", wav, "--length-scale", String((1 / (1 + pct / 100)).toFixed(3)), "--sentence-silence", "0.1"], { input: textStr, encoding: "utf8" });
-  if (py.status !== 0) throw new Error("piper falhou: " + (py.stderr || "").slice(-500));
+  // mesmo jeito de chamar o Piper que a eletriK usa (saída "raw", 22050 Hz, 16 bits)
+  const raw = path.join(dir, "piper.raw");
+  const py = spawnSync("python3", ["-m", "piper", "-m", model, "--output-raw", "--length-scale", String((1 / (1 + pct / 100)).toFixed(3)), "--sentence-silence", "0.15"], { input: Buffer.from(textStr, "utf8"), maxBuffer: 1 << 28 });
+  if (py.status !== 0 || !py.stdout || !py.stdout.length) throw new Error("piper falhou: " + String(py.stderr || "").slice(-500));
+  fs.writeFileSync(raw, py.stdout);
   // corta silêncio do começo e do fim e grava como mp3 (nome que o motor espera)
-  run(["-y", "-i", wav, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse", "-ar", "24000", "-ac", "1", path.join(dir, "audio.mp3")]);
+  run(["-y", "-f", "s16le", "-ar", "22050", "-ac", "1", "-i", raw, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse", "-ar", "24000", "-ac", "1", path.join(dir, "audio.mp3")]);
   metaProporcional(textStr, durationOf(path.join(dir, "audio.mp3")), dir);
 }
 
@@ -372,7 +376,7 @@ export async function build(spec, outDir) {
     const s = spec.segments[i];
     const dir = path.join(work, "seg" + i);
     const cacheKey = path.join(dir, "key.txt");
-    const key = (PREVIA ? "previa|" : "") + voice + rate + (s.say || s.text);
+    const key = (PREVIA ? "previa|" : "") + (process.env.CINEK_VOZ || "") + voice + rate + (s.say || s.text);
     if (!(fs.existsSync(cacheKey) && fs.readFileSync(cacheKey, "utf8") === key)) {
       fs.rmSync(dir, { recursive: true, force: true });
       if (PREVIA) ttsMudo(s.say || s.text, dir); else await tts(s.say || s.text, voice, rate, dir);

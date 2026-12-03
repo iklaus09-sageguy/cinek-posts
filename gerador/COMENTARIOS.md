@@ -8,3 +8,4 @@ Cada pedido de ajuste do dono entra aqui, com a data. A produção lê este arqu
 - 2026-11-28 — Agenda: 1 carrossel por dia (11h30) e 1 vídeo por dia (19h30).
 - 2026-11-28 — A fila precisa ter sempre 10 ou mais vídeos pendentes. Se uma execução falhar (por exemplo, por limite de uso), a seguinte completa a fila.
 - 2026-11-28 — A produção roda na nuvem, sem pedir permissão ao dono.
+- 2026-12-03 — Voz: na nuvem, usar a mesma voz dos vídeos da eletriK (Piper "faber"). Aprovado pelo dono para a produção ser 100% automática.

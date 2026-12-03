@@ -22,7 +22,7 @@ O perfil @100porcentocinema posta curiosidades e easter eggs de filmes famosos p
   - as artes são pequenas, então nunca use uma delas nítida em tela cheia.
 - Nunca use frames ou cartazes de filmes. Desenhos próprios levam `illoTag` ("ILUSTRAÇÃO").
 - Gancho: `kicker` "SAGA · BASTIDORES/EASTER EGG", cartão com a capa da saga e `heading` com a pergunta. Use `hideCaptions: true` na cena 1.
-- Voz: padrão do engine (Microsoft "Antonio", taxa +31%). Se ela não responder, o engine usa sozinho a voz reserva (Piper).
+- Voz: desde 03/12/2026 a produção na nuvem usa a **voz da eletriK** (Piper "faber"), com `CINEK_VOZ=piper` (taxa +20%), aprovada pelo dono. A voz Microsoft "Antonio" só funciona no PC (os vídeos 01 a 13 usaram essa voz).
 - Modelos aprovados pelo dono para copiar: `video01_sabre_luke_v2.mjs`, `video02_a113_pixar_v2.mjs`, `video03_matrix_codigo.mjs`, `video04_jurassic_raptors.mjs`, `video05_piratas_jack_sparrow.mjs`, `video06_avatar_navi.mjs` e de `video07` a `video13` (estes usam `pecas.mjs`, as peças prontas do padrão).
 
 ## Divisão do trabalho (desde 29/11/2026)
